@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lightning Profile Background</title>
+    <style>
+        /* --- CSS STYLING --- */
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #0b0612; /* Dark ambient background matching the screenshot */
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: #ffffff;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+
+        /* Fixed full-screen background canvas */
+        #lightning-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: -1; 
+            pointer-events: none; /* Allows clicking through the background */
+        }
+
+        /* Profile card UI container overlay */
+        .profile-container {
+            position: relative;
+            z-index: 1;
+            text-align: center;
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 40px 60px;
+            border-radius: 24px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+            max-width: 400px;
+            width: 100%;
+        }
+
+        .profile-avatar {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #9d4edd, #7b2cbf);
+            margin: 0 auto 20px;
+            box-shadow: 0 0 20px rgba(157, 78, 221, 0.6);
+        }
+
+        h1 {
+            margin: 10px 0;
+            font-size: 2rem;
+            letter-spacing: 1px;
+        }
+
+        p {
+            color: #b5a2cd;
+            font-size: 1rem;
+            margin-bottom: 30px;
+        }
+
+        .btn {
+            display: inline-block;
+            padding: 12px 30px;
+            background: #ffffff;
+            color: #0b0612;
+            text-decoration: none;
+            border-radius: 30px;
+            font-weight: 600;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(157, 78, 221, 0.4);
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="lightning-canvas"></canvas>
+
+    <div class="profile-container">
+        <div class="profile-avatar"></div>
+        <h1>Your Name</h1>
+        <p>React Developer & Designer</p>
+        <a href="#" class="btn">View Projects</a>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('lightning-canvas');
+        const ctx = canvas.getContext('2d');
+
+        let width = canvas.width = window.innerWidth;
+        let height = canvas.height = window.innerHeight;
+
+        // Automatically update canvas size on window resize
+        window.addEventListener('resize', () => {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+        });
+
+        // Config object matching the purple electric aesthetic
+        const config = {
+            purpleGlow: '#9d4edd',
+            coreColor: '#ffffff',
+            branchChance: 0.06,
+            strikeChance: 0.035
+        };
+
+        // Class representing a single segment/bolt structure
+        function createLightningBolt(startX, startY, endX, endY, segments, regularDisplacement) {
+            let points = [{x: startX, y: startY}];
+            let currentX = startX;
+            let currentY = startY;
+            
+            const deltaX = endX - startX;
+            const deltaY = endY - startY;
+            const segmentHeight = deltaY / segments;
+
+            for (let i = 1; i < segments; i++) {
+                currentY += segmentHeight;
+                let progress = i / segments;
+                let targetX = startX + (deltaX * progress);
+                
+                // Add jagged displacement variations
+                let displacement = (Math.random() - 0.5) * regularDisplacement;
+                currentX = targetX + displacement;
+
+                points.push({x: currentX, y: currentY});
+                
+                // Spawn branching side bolts randomly
+                if (Math.random() < config.branchChance && i < segments - 5) {
+                    createSideBranch(currentX, currentY, displacement * 2);
+                }
+            }
+            
+            points.push({x: endX, y: endY});
+            drawBolt(points, 3);
+        }
+
+        // Creates smaller electrical branches splitting off the main trunk
+        function createSideBranch(startX, startY, forceX) {
+            let points = [{x: startX, y: startY}];
+            let currentX = startX;
+            let currentY = startY;
+            let segments = 12;
+            
+            for(let i = 0; i < segments; i++) {
+                currentY += (Math.random() * 15) + 5;
+                currentX += (Math.random() - 0.3) * 22 + (forceX * 0.25);
+                points.push({x: currentX, y: currentY});
+            }
+            drawBolt(points, 1);
+        }
+
+        // Renders the layout arrays onto the canvas element
+        function drawBolt(points, lineWidth) {
+            // Step 1: Draw outer intense neon purple glow path
+            ctx.shadowBlur = 25;
+            ctx.shadowColor = config.purpleGlow;
+            ctx.strokeStyle = config.purpleGlow;
+            ctx.lineWidth = lineWidth + 4;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            
+            ctx.beginPath();
+            ctx.moveTo(points[0].x, points[0].y);
+            for (let i = 1; i < points.length; i++) {
+                ctx.lineTo(points[i].x, points[i].y);
+            }
+            ctx.stroke();
+
+            // Step 2: Superimpose bright white inner core line
+            ctx.shadowBlur = 0; 
+            ctx.strokeStyle = config.coreColor;
+            ctx.lineWidth = lineWidth;
+            ctx.stroke();
+        }
+
+        // The animation loop function
+        function animate() {
+            // Fill background with opacity trail to create a fade-out afterglow
+            ctx.fillStyle = 'rgba(11, 6, 18, 0.15)'; 
+            ctx.fillRect(0, 0, width, height);
+
+            // Random flash frequency trigger loop
+            if (Math.random() < config.strikeChance) {
+                let startX = Math.random() * width;
+                let endX = startX + ((Math.random() - 0.5) * (width * 0.4));
+                createLightningBolt(startX, 0, endX, height, 22, 45);
+            }
+
+            requestAnimationFrame(animate);
+        }
+
+        // Initialize the animation loop
+        animate();
+    </script>
+</body>
+</html>
